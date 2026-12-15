@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="יעד חי">
+<meta name="theme-color" content="#0b0d0f">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>יעד חי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#ff6a1a;--red:#ff2b2b;--ink:#f4f1ea;--panel:rgba(8,10,12,.55);--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;background:#0b0d0f;color:var(--ink);overflow:hidden;overscroll-behavior:none}
+body{font:16px/1.4 Heebo,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#stage{position:fixed;inset:0;overflow:hidden;background:#000}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%}
+#stage.ads #xh{opacity:0}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+#tint{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 60% 70%,rgba(255,170,80,.35),transparent 60%);opacity:0}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45))}
+#hurt{position:absolute;inset:0;pointer-events:none}
+
+/* crosshair */
+#xh{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+#xh i{position:absolute;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.9);transition:background .08s,transform .08s}
+#xh .t,#xh .b{width:2px;height:12px;left:-1px}
+#xh .l,#xh .r{height:2px;width:12px;top:-1px}
+#xh .t{top:-20px}#xh .b{top:8px}#xh .l{left:-20px}#xh .r{left:8px}
+#xh .d{width:3px;height:3px;left:-1.5px;top:-1.5px;border-radius:50%}
+#xh.on i{background:var(--red)}
+#xh.kick .t{transform:translateY(-6px)}#xh.kick .b{transform:translateY(6px)}#xh.kick .l{transform:translateX(-6px)}#xh.kick .r{transform:translateX(6px)}
+
+/* HUD */
+.hud{position:absolute;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#score{top:calc(10px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));text-align:right}
+#score b{display:block;font-size:34px;font-weight:900;line-height:1;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+#score small{font-size:13px;opacity:.85}
+#streak{display:inline-block;margin-top:4px;background:var(--acc);color:#111;font-weight:900;font-size:13px;padding:1px 8px;border-radius:4px;text-shadow:none}
+#stats{top:calc(10px + env(safe-area-inset-top,0px));left:calc(60px + env(safe-area-inset-left,0px));font-size:13px;line-height:1.5;direction:rtl}
+#stats span{font-weight:700;font-variant-numeric:tabular-nums}
+#ammo{bottom:calc(14px + env(safe-area-inset-bottom,0px));left:calc(96px + env(safe-area-inset-left,0px));direction:ltr;display:flex;align-items:flex-end;gap:10px}
+#ammo .n{font-size:40px;font-weight:900;line-height:.9;font-variant-numeric:tabular-nums}
+#ammo .n small{font-size:18px;opacity:.7;font-weight:700}
+#ammo .n.low{color:var(--acc)}#ammo .n.empty{color:var(--red)}
+#pips{display:flex;gap:3px;margin-bottom:4px}
+#pips i{width:5px;height:16px;border-radius:2px 2px 1px 1px;background:linear-gradient(#ffd77a,#b8862b);box-shadow:0 0 2px rgba(0,0,0,.8)}
+#pips i.x{background:rgba(255,255,255,.18)}
+#msg{left:50%;top:30%;transform:translateX(-50%);font-weight:900;font-size:18px;letter-spacing:.5px;opacity:0;transition:opacity .15s;white-space:nowrap}
+#msg.show{opacity:1}
+#chip{top:calc(12px + env(safe-area-inset-top,0px));right:50%;transform:translateX(50%);font-size:12px;background:var(--panel);padding:4px 10px;border-radius:20px;border:1px solid var(--line);white-space:nowrap;text-shadow:none;transition:opacity .4s}
+#chip.ok{color:#7dff9b}#chip.bad{color:#ffb3a3}
+#pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;left:50%;top:50%;font-weight:900;font-size:22px;white-space:nowrap;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.9);animation:rise .9s ease-out forwards}
+.pop.h{color:var(--acc);font-size:26px}
+@keyframes rise{0%{transform:translate(18px,-10px) scale(.6);opacity:0}15%{transform:translate(18px,-26px) scale(1.15);opacity:1}100%{transform:translate(18px,-90px) scale(1);opacity:0}}
+
+/* buttons */
+.btn{position:absolute;pointer-events:auto;display:grid;place-items:center;border-radius:50%;background:var(--panel);border:1.5px solid var(--line);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:700;font-size:13px}
+.btn:active{background:rgba(255,106,26,.5)}
+#reloadBtn{width:66px;height:66px;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:calc(16px + env(safe-area-inset-left,0px))}
+#reloadBtn svg{width:26px;height:26px}
+#adsBtn{width:66px;height:66px;bottom:calc(92px + env(safe-area-inset-bottom,0px));left:calc(16px + env(safe-area-inset-left,0px))}
+#stage.ads #adsBtn{background:rgba(255,106,26,.55)}
+#menuBtn{width:40px;height:40px;top:calc(10px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));font-size:18px}
+#menu{position:absolute;top:calc(56px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));background:rgba(12,14,16,.92);border:1px solid var(--line);border-radius:12px;padding:6px;display:grid;gap:2px;min-width:190px;pointer-events:auto}
+#menu button{text-align:right;padding:10px 12px;border-radius:8px;font-size:15px;display:flex;justify-content:space-between;gap:12px}
+#menu button:active{background:rgba(255,255,255,.08)}
+#menu .v{color:var(--acc);font-weight:700}
+
+/* overlays */
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px max(20px,env(safe-area-inset-right,0px)) 20px max(20px,env(safe-area-inset-left,0px));z-index:10}
+#start{background:radial-gradient(ellipse at 70% 110%,#3a2414 0%,#14100d 45%,#0b0d0f 75%);overflow:auto}
+#start .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:24px;max-width:900px;width:100%}
+#start h1{font-size:clamp(40px,9vw,64px);font-weight:900;line-height:1;letter-spacing:1px}
+#start h1 em{font-style:normal;color:var(--acc)}
+#start p{opacity:.85;margin:10px 0 18px;max-width:34em;font-size:15px}
+#start ul{list-style:none;font-size:14px;opacity:.85;display:grid;gap:6px;margin-bottom:20px}
+#start ul li::before{content:"◆";color:var(--acc);font-size:9px;margin-left:8px;vertical-align:2px}
+#go{background:var(--acc);color:#140a02;font-weight:900;font-size:20px;padding:14px 34px;border-radius:12px;box-shadow:0 6px 24px rgba(255,106,26,.35);min-width:200px}
+#go:disabled{opacity:.6}
+#go:active{transform:translateY(1px)}
+#load{font-size:13px;opacity:.75;margin-top:10px;min-height:1.4em}
+#err{color:#ffb3a3;font-size:14px;margin-top:10px;max-width:34em}
+#heroBox{position:relative;aspect-ratio:1280/492}
+#heroBox img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 20px 30px rgba(0,0,0,.6))}
+#rot{background:rgba(8,10,12,.94);text-align:center}
+#rot .ph{width:46px;height:78px;border:3px solid var(--ink);border-radius:9px;margin:0 auto 18px;animation:turn 1.8s ease-in-out infinite}
+@keyframes turn{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+#rot b{font-size:20px;display:block;margin-bottom:6px}
+#rot button{margin-top:16px;border:1px solid var(--line);padding:10px 18px;border-radius:10px;font-size:14px}
+@media (orientation:portrait){#start .wrap{grid-template-columns:1fr}#heroBox{order:-1}}
+@media (prefers-reduced-motion:reduce){#rot .ph{animation:none}.pop{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<div id="stage" hidden>
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="fx"></canvas>
+  <div id="tint"></div>
+  <div id="vig"></div>
+  <div id="xh"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
+  <div id="pops"></div>
+  <div class="hud" id="score"><b id="sc">0</b><small>ניקוד · שיא <span id="best">0</span></small><br><span id="streak" hidden></span></div>
+  <div class="hud" id="stats">פגיעות <span id="hits">0</span> · בראש <span id="heads">0</span> · דיוק <span id="acc">0%</span></div>
+  <div class="hud" id="ammo"><div class="n" id="ammoN">12<small>/12</small></div><div id="pips"></div></div>
+  <div class="hud" id="msg"></div>
+  <div class="hud" id="chip">טוען זיהוי אנשים…</div>
+  <button class="btn" id="reloadBtn" aria-label="טעינה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  <button class="btn" id="adsBtn" aria-label="החזק לכוונת">כוונת</button>
+  <button class="btn" id="menuBtn" aria-label="תפריט">☰</button>
+  <div id="menu" hidden>
+    <button id="mBoxes">הצג זיהוי <span class="v" id="vBoxes">כבוי</span></button>
+    <button id="mSound">צליל <span class="v" id="vSound">פועל</span></button>
+    <button id="mReset">איפוס ניקוד</button>
+  </div>
+</div>
+
+<div class="ov" id="start">
+  <div class="wrap">
+    <div>
+      <h1>יעד <em>חי</em></h1>
+      <p>משחק יריות במציאות רבודה. המצלמה פתוחה, אתה מכוון את הטלפון על בן אדם אמיתי, יורה, ומקבל נקודות על כל פגיעה.</p>
+      <ul>
+        <li>החזק את הטלפון לרוחב, כמו רובה</li>
+        <li>לחיצה בכל מקום על המסך = ירייה</li>
+        <li>פגיעה בגוף 100 נקודות, בראש 150</li>
+        <li>כשהמחסנית נגמרת, הטעינה אוטומטית</li>
+      </ul>
+      <button id="go" disabled>טוען…</button>
+      <div id="load"></div>
+      <div id="err"></div>
+    </div>
+    <div id="heroBox"><img src="assets/i00.webp" alt="אקדח טקטי בידיים עם כפפות"></div>
+  </div>
+</div>
+
+<div class="ov" id="rot" hidden>
+  <div><div class="ph"></div><b>סובב את הטלפון לרוחב</b><span>ככה מחזיקים אותו כמו רובה, והאקדח נראה הכי טוב.</span><br><button id="rotOk">להמשיך ככה</button></div>
+</div>
+
+<script type="module">
+const $ = s => document.querySelector(s);
+const MOCK = new URLSearchParams(location.search).has('mock');
+const MAG = 12, FPS = 24;
+const META = {w:1280,h:720,crop:[0,228,1280,492],reload:70,idle:49};
+const MUZZLE = [762,148], EJECT = [835,140], PIVOT = [900,470], SIGHT = [840,116], SIGHT_W = 40, CAMZ = 1.6;   // crop-space points
+const RSND = {9:'magOut',31:'magIn',45:'rackBack',52:'rackFwd'};   // reload frame -> sound
+
+/* ---------- sprites ---------- */
+const sprites = {r:[], i:[]};
+let loaded = 0; const total = META.reload + META.idle;
+function loadImg(src){return new Promise(res=>{const im=new Image();im.onload=async()=>{try{await im.decode()}catch(e){}loaded++;$('#load').textContent=`טוען גרפיקה ${Math.round(loaded/total*100)}%`;res(im)};im.onerror=()=>{loaded++;res(null)};im.src=src})}
+const pad = n => String(n).padStart(2,'0');
+const spritesReady = Promise.all([
+  ...Array.from({length:META.reload},(_,n)=>loadImg(`assets/r${pad(n)}.webp`).then(im=>sprites.r[n]=im)),
+  ...Array.from({length:META.idle},(_,n)=>loadImg(`assets/i${pad(n)}.webp`).then(im=>sprites.i[n]=im)),
+]).then(()=>{$('#load').textContent='';const g=$('#go');g.disabled=false;g.textContent='התחל'});
+
+/* ---------- audio ---------- */
+let AC=null, master=null, SND={}, soundOn=true;
+function sfx(name,vol=1,rate=1){
+  if(!AC||!soundOn) return; const v=SND[name]; if(!v) return;
+  const buf=Array.isArray(v)?v[Math.floor(Math.random()*v.length)]:v;
+  const s=AC.createBufferSource(); s.buffer=buf; s.playbackRate.value=rate;
+  const g=AC.createGain(); g.gain.value=vol; s.connect(g).connect(master); s.start();
+}
+function noise(oc,dur){const b=oc.createBuffer(1,Math.ceil(oc.sampleRate*dur),oc.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+function env(oc,node,t,peak,decay,attack=0.0008){const g=oc.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+attack);g.gain.exponentialRampToValueAtTime(0.0001,t+attack+decay);node.connect(g);return g}
+function nsrc(oc,t,dur){const s=oc.createBufferSource();s.buffer=noise(oc,dur+.05);s.start(t);return s}
+function filt(oc,node,type,f,q=0.7){const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;node.connect(b);return b}
+function tone(oc,t,f0,f1,dur,type='sine'){const o=oc.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);o.start(t);o.stop(t+dur+.05);return o}
+function click(oc,out,t,f=3000,gain=.8){
+  env(oc,filt(oc,nsrc(oc,t,.03),'bandpass',f,2.5),t,gain,.012).connect(out);
+  env(oc,tone(oc,t,f*1.31,f*1.25,.06),t,gain*.18,.045).connect(out);
+  env(oc,tone(oc,t,210,150,.08),t,gain*.5,.05).connect(out);
+}
+function slide(oc,out,t,dur,f0=900,f1=2600,gain=.25){
+  const b=filt(oc,nsrc(oc,t,dur),'bandpass',f0,1.4);b.frequency.setValueAtTime(f0,t);b.frequency.linearRampToValueAtTime(f1,t+dur);
+  const g=oc.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(gain,t+dur*.4);g.gain.linearRampToValueAtTime(0.0001,t+dur);b.connect(g).connect(out);
+}
+function impulse(oc,dur,decay){const n=Math.ceil(oc.sampleRate*dur),b=oc.createBuffer(2,n,oc.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let lp=0;for(let i=0;i<n;i++){lp=lp*.55+(Math.random()*2-1)*.45;d[i]=lp*Math.pow(1-i/n,decay)}}return b}
+async function render(dur,build){
+  const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const oc=new OC(2,Math.ceil(44100*dur),44100);
+  const comp=oc.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=6;comp.attack.value=.001;comp.release.value=.15;comp.connect(oc.destination);
+  build(oc,comp); return oc.startRendering();
+}
+function shot(v){return render(1.7,(oc,out)=>{
+  const t=0.005, sh=oc.createWaveShaper(), k=2.6, c=new Float32Array(1024);
+  for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(k*x)/Math.tanh(k)} sh.curve=c;
+  const bus=oc.createGain(); bus.connect(sh);
+  env(oc,filt(oc,nsrc(oc,t,.1),'highpass',1400+v*300),t,1.1,.05).connect(bus);           // crack
+  env(oc,filt(oc,nsrc(oc,t,.4),'lowpass',2300+v*350,.8),t,1.3,.22).connect(bus);           // body
+  env(oc,tone(oc,t,150+v*12,42,.14),t,1.7,.28).connect(bus);                               // thump
+  env(oc,filt(oc,nsrc(oc,t+.02,1),'lowpass',700),t+.02,.35,.7,.03).connect(bus);          // rumble tail
+  const dry=oc.createGain();dry.gain.value=.85;sh.connect(dry).connect(out);
+  const cv=oc.createConvolver();cv.buffer=impulse(oc,1.4,3.2);const wet=oc.createGain();wet.gain.value=.32;sh.connect(cv);cv.connect(wet).connect(out);
+  const dl=oc.createDelay(1);dl.delayTime.value=.085+v*.02;const dg=oc.createGain();dg.gain.value=.22;filt(oc,sh,'lowpass',1400).connect(dl);dl.connect(dg).connect(out);
+})}
+async function buildSounds(){
+  SND.shot=await Promise.all([0,1,2].map(shot));
+  SND.casing=await Promise.all([0,1].map(v=>render(1,(oc,out)=>{
+    [[.34,1],[.47,.55],[.55,.35],[.61,.2]].forEach(([t,a],i)=>{[3150,4620,6870].forEach((f,j)=>env(oc,tone(oc,t,f*(1+v*.04+i*.01),f*(1+v*.04+i*.01),.25),t,a*.09/(j+1),.09+j*.02,.001).connect(out))});
+  })));
+  SND.dry=await render(.2,(oc,out)=>click(oc,out,.005,4200,.55));
+  SND.magOut=await render(.8,(oc,out)=>{click(oc,out,.005,3600,.6);slide(oc,out,.02,.13,1800,900,.18);click(oc,out,.15,1500,.35);env(oc,filt(oc,nsrc(oc,.5,.1),'lowpass',500),.5,.25,.08).connect(out);env(oc,tone(oc,.5,140,90,.1),.5,.4,.08).connect(out)});
+  SND.magIn=await render(.5,(oc,out)=>{slide(oc,out,.005,.09,800,2200,.2);click(oc,out,.1,2500,1);env(oc,tone(oc,.1,170,120,.1),.1,.7,.07).connect(out)});
+  SND.rackBack=await render(.4,(oc,out)=>{click(oc,out,.005,3300,.45);slide(oc,out,.015,.1,1200,3000,.28);click(oc,out,.11,2900,.6)});
+  SND.rackFwd=await render(.4,(oc,out)=>{click(oc,out,.005,2300,1.1);env(oc,tone(oc,.005,220,160,.1),.005,.8,.08).connect(out);env(oc,tone(oc,.01,4100,4050,.3),.01,.05,.18).connect(out)});
+  SND.hit=await render(.15,(oc,out)=>{env(oc,tone(oc,.005,1950,1900,.05),.005,.45,.045).connect(out);env(oc,tone(oc,.005,2950,2900,.03),.005,.25,.03).connect(out)});
+  SND.head=await render(.5,(oc,out)=>{env(oc,tone(oc,.005,1950,1900,.05),.005,.45,.045).connect(out);env(oc,tone(oc,.03,3800,3790,.4),.03,.35,.3).connect(out);env(oc,tone(oc,.03,5700,5690,.3),.03,.12,.2).connect(out)});
+}
+function initAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback' }catch(e){}
+  const C=window.AudioContext||window.webkitAudioContext; AC=new C();
+  master=AC.createGain(); master.gain.value=.9; master.connect(AC.destination);
+  const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);
+  AC.resume?.();
+  buildSounds().catch(e=>console.warn('sound',e));
+}
+
+/* ---------- camera ---------- */
+const cam=$('#cam');
+async function startCamera(){
+  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+  cam.srcObject=st; await cam.play().catch(()=>{});
+}
+
+/* ---------- detector ---------- */
+let detector=null, dets=[], detAt=0, lastDetRun=0, showBoxes=false;
+async function loadDetector(){
+  const chip=$('#chip');
+  if(MOCK){chip.textContent='מצב בדיקה';chip.className='hud ok';return}
+  try{
+    const V=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const files=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite',delegate:d},runningMode:'VIDEO',scoreThreshold:.4,maxResults:6,categoryAllowlist:['person']});
+    try{detector=await V.ObjectDetector.createFromOptions(files,opts('GPU'))}catch(e){detector=await V.ObjectDetector.createFromOptions(files,opts('CPU'))}
+    chip.textContent='זיהוי אנשים פעיל';chip.className='hud ok';setTimeout(()=>chip.style.opacity=0,2500);
+  }catch(e){console.warn(e);chip.textContent='הזיהוי לא נטען. בדוק אינטרנט ורענן';chip.className='hud bad'}
+}
+function runDetector(now){
+  if(MOCK){const w=cam.videoWidth||1280,h=cam.videoHeight||720;const t=now/1000;const x=w/2-90+Math.sin(t*.7)*w*.28;dets=[{x,y:h*.12,w:180,h:h*.8}];detAt=now;return}
+  if(!detector||cam.readyState<2||!cam.videoWidth||now-lastDetRun<60) return;
+  lastDetRun=now;
+  try{const r=detector.detectForVideo(cam,now);dets=r.detections.map(d=>{const b=d.boundingBox;return{x:b.originX,y:b.originY,w:b.width,h:b.height,s:d.categories[0]?.score||0}});detAt=now}catch(e){}
+}
+// map video coords -> screen (object-fit:cover, centered)
+function vmap(){const vw=cam.videoWidth||1280,vh=cam.videoHeight||720,s=Math.max(W/vw,H/vh)*camZ;return{s,ox:(W-vw*s)/2,oy:(H-vh*s)/2,vw,vh}}
+function target(now){
+  if(now-detAt>450) return null;
+  const m=vmap(),cx=(W/2-m.ox)/m.s,cy=(H/2-m.oy)/m.s;
+  let best=null;
+  for(const d of dets){const px=d.w*.07,py=d.h*.03;if(cx>=d.x-px&&cx<=d.x+d.w+px&&cy>=d.y-py&&cy<=d.y+d.h+py){const head=cy<d.y+d.h*.19;if(!best||head)best={d,head}}}
+  return best;
+}
+
+/* ---------- canvas & layout ---------- */
+const cv=$('#fx'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1,GS=1,GX=0,GY=0,bS=1,bX=0,bY=0,camZ=1,adsP=0,adsHeld=false;
+function layout(){
+  W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  const portrait=H>W; bS=portrait?Math.min(W/1280*1.55,H*.5/492):Math.min(W/1280*1.03,H*.92/492);
+  bX=portrait?W-1280*bS+W*.02:W/2-SIGHT[0]*bS; bY=portrait?H-492*bS:H*.55-75*bS; GS=bS;GX=bX;GY=bY;
+  $('#rot').hidden=!(portrait&&started&&!rotOk);
+}
+addEventListener('resize',()=>setTimeout(layout,60));
+
+/* ---------- game state ---------- */
+let started=false,rotOk=false,ads=false,mode='idle',ammo=MAG,modeT=0,lastShot=-1e9,recoil=0,flashT=-1e9,hitT=-1e9,hitHead=false,shake=0;
+let score=0,shots=0,hits=0,heads=0,streak=0,lastHit=-1e9,best=0,casings=[],idleT0=0;
+try{best=+localStorage.getItem('yaad-best')||0}catch(e){}
+$('#best').textContent=best;
+
+const pips=$('#pips');pips.innerHTML='<i></i>'.repeat(MAG);
+function hud(){
+  const n=$('#ammoN');n.innerHTML=`${ammo}<small>/${MAG}</small>`;n.className='n'+(ammo===0?' empty':ammo<=3?' low':'');
+  [...pips.children].forEach((p,i)=>p.className=i<ammo?'':'x');
+  $('#sc').textContent=score;$('#hits').textContent=hits;$('#heads').textContent=heads;
+  $('#acc').textContent=(shots?Math.round(hits/shots*100):0)+'%';
+  const k=$('#streak');k.hidden=streak<2;k.textContent=`רצף ×${streak}`;
+  if(score>best){best=score;$('#best').textContent=best;try{localStorage.setItem('yaad-best',best)}catch(e){}}
+}
+let msgTo;function say(t,ms=900){const m=$('#msg');m.textContent=t;m.classList.add('show');clearTimeout(msgTo);msgTo=setTimeout(()=>m.classList.remove('show'),ms)}
+function pop(t,head){const p=document.createElement('div');p.className='pop'+(head?' h':'');p.textContent=t;$('#pops').appendChild(p);setTimeout(()=>p.remove(),950)}
+
+function fire(now){
+  if(!started) return;
+  if(mode!=='idle'){sfx('dry',.8);return}
+  if(now-lastShot<110) return;
+  if(ammo<=0){sfx('dry');startReload(now);return}
+  ammo--;shots++;lastShot=now;recoil=Math.min(1.6,recoil+1);flashT=now;shake=1;
+  sfx('shot',1,.97+Math.random()*.06);setTimeout(()=>sfx('casing',.9),0);
+  casings.push({x:EJECT[0],y:EJECT[1],vx:260+Math.random()*120,vy:-380-Math.random()*120,r:0,vr:14+Math.random()*8,t:now});
+  const tint=$('#tint');tint.style.transition='none';tint.style.opacity=1;requestAnimationFrame(()=>{tint.style.transition='opacity .12s';tint.style.opacity=0});
+  const xh=$('#xh');xh.classList.add('kick');setTimeout(()=>xh.classList.remove('kick'),90);
+  const tg=target(now);
+  if(tg){
+    if(now-lastHit<3000)streak++;else streak=1;lastHit=now;hits++;
+    const base=tg.head?150:100,mult=Math.min(3,1+(streak-1)*.5),pts=Math.round(base*mult);
+    score+=pts;if(tg.head)heads++;hitT=now;hitHead=tg.head;
+    setTimeout(()=>sfx(tg.head?'head':'hit',.9),40);
+    pop((tg.head?'בראש! +':'+')+pts,tg.head);
+  }else streak=0;
+  hud();
+  if(ammo===0) setTimeout(()=>startReload(performance.now()),280);
+}
+function startReload(now){
+  if(mode!=='idle'||ammo===MAG) return;
+  mode='dip';modeT=now;say('טוען…',1500);
+}
+function setAds(v){adsHeld=v;ads=v;$('#stage').classList.toggle('ads',v)}
+
+/* ---------- render ---------- */
+function drawGun(img,dx,dy,rot,alpha=1){
+  if(!img) return; const [cx,cy,cw,ch]=META.crop;
+  ctx.save();ctx.globalAlpha=alpha;
+  const px=GX+PIVOT[0]*GS+dx,py=GY+PIVOT[1]*GS+dy;
+  ctx.translate(px,py);ctx.rotate(rot);ctx.translate(-px,-py);
+  ctx.drawImage(img,GX+dx,GY+dy,cw*GS,ch*GS);
+  const re=GX+dx+cw*GS;if(re<W+40)ctx.drawImage(img,cw-3,0,3,ch,re-2,GY+dy,W-re+60,ch*GS);
+  ctx.restore();
+}
+function drawFlash(now,dx,dy){
+  const a=Math.max(0,(now-flashT)/55);if(a>1)return;
+  const x=GX+MUZZLE[0]*GS+dx,y=GY+MUZZLE[1]*GS+dy,r=(70+Math.random()*30)*bS*(1+adsP*.6)*(1.4-a*.5);
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-a;
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(255,250,220,1)');g.addColorStop(.25,'rgba(255,200,90,.9)');g.addColorStop(.6,'rgba(255,110,20,.35)');g.addColorStop(1,'rgba(255,80,0,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,230,160,.9)';const n=5,o=Math.random()*6;
+  for(let i=0;i<n;i++){const ang=o+i*Math.PI*2/n,L=r*(1.1+Math.random()*.6);ctx.beginPath();ctx.moveTo(x+Math.cos(ang+.12)*r*.15,y+Math.sin(ang+.12)*r*.15);ctx.lineTo(x+Math.cos(ang)*L,y+Math.sin(ang)*L);ctx.lineTo(x+Math.cos(ang-.12)*r*.15,y+Math.sin(ang-.12)*r*.15);ctx.fill()}
+  ctx.restore();
+}
+function drawGlow(now,dx,dy){const a=Math.max(0,(now-flashT)/70);if(a>1)return;const x=GX+MUZZLE[0]*GS+dx,y=GY+MUZZLE[1]*GS+dy,r=260*bS*(1+adsP*.6);ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,190,90,${.55*(1-a)})`);g.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.restore()}
+function drawDot(now,a,dy){const x=W/2,y=H/2+dy*.15,on=!!target(now);ctx.save();ctx.globalAlpha=a;ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,on?'rgba(255,90,60,1)':'rgba(255,40,30,1)');g.addColorStop(.35,'rgba(255,30,20,.55)');g.addColorStop(1,'rgba(255,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.fillStyle='#ffd9d0';ctx.beginPath();ctx.arc(x,y,1.6,0,7);ctx.fill();ctx.restore()}
+function drawCasings(now,dt){
+  casings=casings.filter(c=>now-c.t<700);
+  for(const c of casings){
+    c.vy+=1400*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.r+=c.vr*dt;
+    const x=GX+c.x*GS,y=GY+c.y*GS,s=GS*1.15;
+    ctx.save();ctx.translate(x,y);ctx.rotate(c.r);
+    const g=ctx.createLinearGradient(0,-6*s,0,6*s);g.addColorStop(0,'#fff0b0');g.addColorStop(.5,'#d9a441');g.addColorStop(1,'#7a5418');
+    ctx.fillStyle=g;ctx.fillRect(-11*s,-5*s,22*s,10*s);ctx.fillStyle='#5b3d10';ctx.fillRect(9*s,-5.5*s,3*s,11*s);ctx.restore();
+  }
+}
+function drawHitmarker(now){
+  const a=(now-hitT)/260;if(a>1)return;
+  const x=W/2,y=H/2,s=1+(1-a)*.35,c=hitHead?'255,60,40':'255,255,255';
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.strokeStyle=`rgba(${c},${1-a})`;ctx.lineWidth=3;ctx.lineCap='round';ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=3;
+  for(const [dx,dy] of [[1,1],[1,-1],[-1,1],[-1,-1]]){ctx.beginPath();ctx.moveTo(dx*7,dy*7);ctx.lineTo(dx*16,dy*16);ctx.stroke()}
+  ctx.restore();
+}
+function drawBoxes(now){
+  if(!showBoxes||now-detAt>450)return;const m=vmap();
+  ctx.save();ctx.lineWidth=2;ctx.font='700 12px Heebo,sans-serif';
+  for(const d of dets){const x=m.ox+d.x*m.s,y=m.oy+d.y*m.s,w=d.w*m.s,h=d.h*m.s;
+    ctx.strokeStyle='rgba(125,255,155,.9)';ctx.strokeRect(x,y,w,h);ctx.strokeStyle='rgba(255,106,26,.9)';ctx.strokeRect(x,y,w,h*.19);
+    ctx.fillStyle='rgba(125,255,155,.95)';ctx.fillText('אדם',x+4,y-5)}
+  ctx.restore();
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  runDetector(now);
+  ctx.clearRect(0,0,W,H);
+  drawBoxes(now);
+  recoil*=Math.exp(-dt*16);shake*=Math.exp(-dt*22);
+  const st=$('#stage');st.style.transform=shake>.02?`translate(${(Math.random()-.5)*7*shake}px,${(Math.random()-.5)*7*shake}px)`:'';
+  // aim-down-sights blend (hold button)
+  const want=adsHeld&&mode==='idle'?1:0;adsP+=(want-adsP)*(1-Math.exp(-dt*16));if(Math.abs(want-adsP)<.002)adsP=want;
+  const e=adsP*adsP*(3-2*adsP);
+  camZ=1+(CAMZ-1)*e;cam.style.transform=camZ>1.001?`scale(${camZ})`:'';
+  const aS=Math.min(W,H)*.24/SIGHT_W;
+  GS=bS+(aS-bS)*e;GX=bX+((W/2-SIGHT[0]*aS)-bX)*e;GY=bY+((H/2-SIGHT[1]*aS)-bY)*e;
+  const calm=1-e*.85;
+  const breathe=Math.sin(now/1000*1.6)*3*bS*calm,sway=Math.cos(now/1000*.8)*4*bS*calm;
+  const ry=-recoil*46*bS*(1-e*.55), rx=recoil*16*bS*calm, rr=-recoil*.07*(1-e*.7);
+  if(mode==='idle'){
+    const n=META.idle,k=Math.floor((now-idleT0)/1000*FPS)%(n*2-2),i=e>.02?0:(k<n?k:n*2-2-k);
+    drawFlash(now,rx+sway,ry+breathe);
+    drawGun(sprites.i[i],rx+sway,ry+breathe,rr);
+    drawGlow(now,rx+sway,ry+breathe);
+    if(e>.85)drawDot(now,(e-.85)/.15,ry+breathe);
+  }else if(mode==='dip'){
+    GS=bS;GX=bX;GY=bY;
+    const p=Math.min(1,(now-modeT)/170),e=p*p*(3-2*p);
+    drawGun(sprites.i[0],0,e*H*.35,0,1-e);
+    drawGun(sprites.r[0],0,(1-e)*H*.35,0,e);
+    if(p>=1){mode='reload';modeT=now;rf=-1}
+  }else if(mode==='reload'){
+    GS=bS;GX=bX;GY=bY;
+    const f=Math.floor((now-modeT)/1000*FPS);
+    if(f!==rf){for(let j=rf+1;j<=f;j++)if(RSND[j])sfx(RSND[j],.95);rf=f}
+    if(f>=META.reload){mode='idle';ammo=MAG;idleT0=now;hud();say('מוכן',600);drawGun(sprites.i[0],0,0,0)}
+    else drawGun(sprites.r[f],0,0,0);
+  }
+  drawCasings(now,dt);
+  drawHitmarker(now);
+  $('#xh').classList.toggle('on',!!target(now));
+  requestAnimationFrame(frame);
+}
+let rf=-1;
+
+/* ---------- input ---------- */
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!$('#menu').hidden){$('#menu').hidden=true;return}fire(performance.now())});
+$('#reloadBtn').addEventListener('pointerdown',e=>{e.stopPropagation();startReload(performance.now())});
+{const ab=$('#adsBtn');
+ab.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();try{ab.setPointerCapture(e.pointerId)}catch(_){};setAds(true)});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>ab.addEventListener(t,()=>setAds(false)));
+ab.addEventListener('contextmenu',e=>e.preventDefault());}
+$('#menuBtn').addEventListener('pointerdown',e=>{e.stopPropagation();$('#menu').hidden=!$('#menu').hidden});
+$('#mBoxes').addEventListener('click',()=>{showBoxes=!showBoxes;$('#vBoxes').textContent=showBoxes?'פועל':'כבוי'});
+$('#mSound').addEventListener('click',()=>{soundOn=!soundOn;$('#vSound').textContent=soundOn?'פועל':'כבוי'});
+$('#mReset').addEventListener('click',()=>{score=shots=hits=heads=streak=0;hud();$('#menu').hidden=true;say('הניקוד אופס')});
+$('#rotOk').addEventListener('click',()=>{rotOk=true;layout()});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault());
+
+$('#go').addEventListener('click',async()=>{
+  const go=$('#go'),err=$('#err');err.textContent='';go.disabled=true;go.textContent='פותח מצלמה…';
+  initAudio();
+  try{await startCamera()}catch(e){
+    go.disabled=false;go.textContent='נסה שוב';
+    err.textContent=(location.protocol!=='https:'&&location.hostname!=='localhost')?'המצלמה עובדת רק בכתובת מאובטחת (https).':'אין גישה למצלמה. באייפון: לחץ על "aA" בשורת הכתובת ← הגדרות האתר ← מצלמה ← אפשר. אחר כך נסה שוב.';
+    return}
+  await spritesReady;
+  $('#start').hidden=true;$('#stage').hidden=false;started=true;idleT0=performance.now();
+  layout();hud();requestAnimationFrame(frame);
+  try{await navigator.wakeLock?.request('screen')}catch(e){}
+  loadDetector();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&started){navigator.wakeLock?.request('screen').catch(()=>{});AC?.resume?.()}});
+layout();
+if(MOCK)window.__t={flash:()=>{flashT=performance.now()+1e6}};
+</script>
+</body>
+</html>
